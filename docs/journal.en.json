@@ -635,6 +635,18 @@
         "The order does not touch the absence data, the archive or the statistics, because they are tied to the class name and not to its position; a tooltip “Drag the class to change the order” appears on hover (translated into French)."
       ],
       "tech": "Functions tabsBindDrag, tabDragMove, tabDragApply and tabDragEnd in index.html, on pointer events (mouse, pen, touch), with a 320 ms timer for touch and page scrolling blocked while dragging by a non-passive touchmove; the swap happens at the middle of the button to avoid flicker and is checked again after each move because the buttons wrap onto several rows; the order is stored in state.classNames through save(). Tested on desktop and by touch on the phone (first tab dragged to the last place, saved after reload, plain click, Esc cancel, lack of permission); the navigation and menu tests stay green."
+    },
+    {
+      "date": "2026-11-29",
+      "title": "Fix for clicking “Friday”: the day’s columns now meet the phone columns",
+      "goal": "The administrator noticed that clicking Friday among the weekday buttons does not finish moving the sheet until it reaches the list of phone numbers.",
+      "done": [
+        "Cause: Friday is the last day and, with few periods, the sheet ends before there is room to slide it; the movement therefore stops at the end of the sheet and leaves a gap between the Friday columns and the pinned number, name and phone columns (the gap grows as there are fewer periods).",
+        "Fix: exactly the empty room needed is added automatically after the last column, so the sheet can finish its movement and the first Friday columns meet the parent’s phone column exactly, as with the other days.",
+        "The room is recomputed each time the sheet is drawn and when the window or the number of periods changes, and the sheet does not move by itself after the click.",
+        "The fix works in Arabic (right-to-left) and in French (left-to-right) and does not touch the vertical phone layout or printing."
+      ],
+      "tech": "The functions hBlock and hTailPad in index.html compute the distance needed and put it in the variable --tailPad, which .sheetwrap turns into padding-inline-end; hTailPad is called by syncHeaderOffset and by hJump. Tested with several period counts ([3,2], [3,0], [2,0], [5,0], [1,1], [0,3]): the gap, which ranged from 26 to 532 px before the fix, is at most 1 px in both directions; the navigation, menu and drag tests stay green."
     }
   ],
   "method": [

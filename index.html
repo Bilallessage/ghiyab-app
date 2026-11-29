@@ -197,7 +197,7 @@ select{font-family:inherit;border:1px solid var(--line);background:var(--panel);
 .btn.wa{background:#25D366;border-color:#25D366;padding:5px 12px;font-size:12.5px}
 .row .muted{color:var(--ink-soft);font-size:12px;margin-inline-start:6px}
 .phone{width:110px;border:1px dashed var(--line);background:transparent;color:var(--ink);font-family:inherit;font-size:12px;text-align:center;border-radius:4px;padding:3px}
-.sheetwrap{width:max-content;min-width:100%}
+.sheetwrap{width:max-content;min-width:100%;padding-inline-end:var(--tailPad,0px)}
 /* the add / import / archive bar stays in view whatever way the sheet is moved (--hostw = visible width, set in syncHeaderOffset) */
 .addbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:0;padding:12px 0 8px;border-top:1px solid var(--line);position:sticky;bottom:0;right:0;width:var(--hostw,100%);background:var(--panel);z-index:8}
 .addbar input{font-family:inherit;border:1.5px solid color-mix(in srgb,var(--teal) 78%,var(--line));background:var(--panel);color:var(--ink);border-radius:6px;padding:7px 10px;font-size:13px;flex:1;max-width:260px}
@@ -1747,19 +1747,39 @@ function renderDayNav(){
   el.style.display='flex';
   el.innerHTML=DAY_NAMES.map((n,d)=>`<button type="button" class="d${d}${d===td?' now':''}" onclick="hJump(${d})">${n}</button>`).join('');
 }
+// How far from the edge the first column of a day must land: the pinned columns (number, name, phone) end at a
+// fixed distance from the edge once the sheet is scrolled; the day goes right beside them. Works in both reading directions.
+function hBlock(host){
+  const pin=host.querySelector('thead th.phh')||host.querySelector('thead th.nmh'); if(!pin) return null;
+  const cs=getComputedStyle(host), rtl=cs.direction==='rtl';
+  const off=parseFloat(cs.getPropertyValue(pin.classList.contains('phh')?'--oPh':'--oName'))||0;
+  const block=off+pin.getBoundingClientRect().width;
+  const hr=host.getBoundingClientRect();
+  const edge=rtl?hr.right-(parseFloat(cs.borderRightWidth)||0)-(parseFloat(cs.paddingRight)||0)-block
+                :hr.left+(parseFloat(cs.borderLeftWidth)||0)+(parseFloat(cs.paddingLeft)||0)+block;
+  return {rtl,block,edge,hr};
+}
+// The last day (Friday) can only be slid beside the pinned columns if there is room after it: with few periods the
+// sheet ended before that and the movement stopped short, leaving a gap. Empty room is added after the last column, exactly as much as needed.
+function hTailPad(host){
+  host=host||document.getElementById('tableHost'); if(!host||host.classList.contains('vert')) return;
+  const wrap=host.querySelector('.sheetwrap'), th=host.querySelector('thead tr:nth-child(1) th.day.d4');
+  const B=hBlock(host); if(!wrap||!th||!B) return;
+  const cur=parseFloat(host.style.getPropertyValue('--tailPad'))||0;
+  const wb=wrap.getBoundingClientRect(), tr=th.getBoundingClientRect();
+  const extent=(B.rtl?tr.right-wb.left:wb.right-tr.left)-cur;    // from the first column of Friday to the far end of the sheet (without the room added)
+  const free=Math.abs(B.rtl?B.edge-B.hr.left:B.hr.right-B.edge); // what the screen leaves for it beside the pinned columns
+  const need=Math.max(0,Math.ceil(free-extent-(host.offsetWidth-host.clientWidth)));
+  if(Math.abs(need-cur)>=1) host.style.setProperty('--tailPad',need+'px');
+}
 function hJump(d){
   const host=document.getElementById('tableHost');
   const th=host.querySelector('thead tr:nth-child(1) th.day.d'+d);
-  const pin=host.querySelector('thead th.phh')||host.querySelector('thead th.nmh');
-  if(!th||!pin) return;
-  // The pinned columns (number, name, phone) end at a fixed distance from the edge once the sheet is
-  // scrolled; put the first column of the day right beside them. Works in both reading directions.
-  const cs=getComputedStyle(host), hr=host.getBoundingClientRect(), tr=th.getBoundingClientRect();
-  const off=parseFloat(cs.getPropertyValue(pin.classList.contains('phh')?'--oPh':'--oName'))||0;
-  const block=off+pin.getBoundingClientRect().width;
-  const delta=cs.direction==='rtl'
-    ? tr.right-(hr.right-(parseFloat(cs.borderRightWidth)||0)-(parseFloat(cs.paddingRight)||0)-block)
-    : tr.left-(hr.left+(parseFloat(cs.borderLeftWidth)||0)+(parseFloat(cs.paddingLeft)||0)+block);
+  if(!th) return;
+  hTailPad(host);
+  const B=hBlock(host); if(!B) return;
+  const tr=th.getBoundingClientRect();
+  const delta=B.rtl?tr.right-B.edge:tr.left-B.edge;
   host.scrollBy({left:delta,behavior:'smooth'});
 }
 function vJump(d){ const e=document.getElementById('vday'+d); if(e) e.scrollIntoView({behavior:'smooth',block:'start'}); }
@@ -1898,6 +1918,7 @@ function syncHeaderOffset(retry){
   const t1=hh(tr[0]), t2=hh(tr[1]);
   host.style.setProperty('--b0',bar+'px'); host.style.setProperty('--b1',(bar+t2)+'px'); host.style.setProperty('--b2',(bar+t1+t2)+'px');
   const h=r1.getBoundingClientRect().height, h2=hh(host.querySelectorAll('thead tr')[1]);
+  try{ hTailPad(host); }catch(e){}
   if(h>0) host.style.setProperty('--hr12',(h+h2)+'px');
   if(h>0) host.style.setProperty('--hr1',h+'px');
   else if(!retry) requestAnimationFrame(()=>syncHeaderOffset(true));

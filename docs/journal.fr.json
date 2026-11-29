@@ -635,6 +635,18 @@
         "L’ordre ne touche ni les données d’absence, ni l’archive, ni les statistiques, car elles sont liées au nom de la classe et non à sa position ; une info-bulle « Faites glisser la classe pour changer l’ordre » s’affiche au survol (traduite en français)."
       ],
       "tech": "Fonctions tabsBindDrag, tabDragMove, tabDragApply et tabDragEnd dans index.html, sur les événements pointer (souris, stylet, tactile), avec un minuteur de 320 ms pour le tactile et le défilement bloqué pendant le glissement par un touchmove non passif ; l’échange de position se fait au milieu du bouton pour éviter les oscillations et l’on réexamine après chaque déplacement, les boutons se répartissant sur plusieurs lignes ; l’ordre est enregistré dans state.classNames via save(). Testé sur ordinateur et au toucher sur mobile (premier onglet glissé en dernière position, enregistrement après rechargement, clic simple, annulation par Échap, absence de droit) ; les tests de navigation et de menu restent verts."
+    },
+    {
+      "date": "2026-11-29",
+      "title": "Correction du clic sur « Vendredi » : les colonnes du jour se collent à celles du téléphone",
+      "goal": "L’administrateur a remarqué qu’en cliquant sur Vendredi parmi les boutons des jours de la semaine, le déplacement du tableau ne se termine pas avant d’atteindre la liste des numéros de téléphone.",
+      "done": [
+        "Cause : le vendredi est le dernier jour et, quand il y a peu de séances, le tableau se termine avant d’avoir la place de glisser ; le déplacement s’arrête donc à la fin du tableau et laisse un vide entre les colonnes du vendredi et les colonnes fixes du numéro, du nom et du téléphone (le vide grandit quand il y a moins de séances).",
+        "Correction : on ajoute automatiquement, après la dernière colonne, juste la place nécessaire ; le tableau peut ainsi finir son mouvement et les premières colonnes du vendredi se collent exactement à la colonne du téléphone du parent, comme pour les autres jours.",
+        "Cet espace est recalculé à chaque affichage du tableau et quand la fenêtre ou le nombre de séances change, et le tableau ne bouge pas tout seul après le clic.",
+        "La correction fonctionne en arabe (sens droite-gauche) et en français (sens gauche-droite) et ne touche ni la version mobile verticale ni l’impression."
+      ],
+      "tech": "Les fonctions hBlock et hTailPad dans index.html calculent la distance nécessaire et la placent dans la variable --tailPad, que .sheetwrap transforme en padding-inline-end ; hTailPad est appelée par syncHeaderOffset et par hJump. Testé avec plusieurs nombres de séances ([3,2], [3,0], [2,0], [5,0], [1,1], [0,3]) : le vide, qui allait de 26 à 532 px avant la correction, est d’au plus 1 px dans les deux sens ; les tests de navigation, de menu et de glissement restent verts."
     }
   ],
   "method": [
