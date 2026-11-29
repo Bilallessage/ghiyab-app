@@ -660,6 +660,20 @@
         "In the uploaded institution file only Friday morning remains, with three lessons (11:00–12:00 is the third) while the sheet has two in the morning: either that lesson is left out, or the number of morning lessons is raised to 3 and the file imported again (this adds an empty third morning lesson to the other days)."
       ],
       "tech": "orgHalf, orgTimeKey and a change to orgPeriodCols in index.html: the day columns carry the period, and a “time → period, lesson” map (orgTimeMap) is built from the grid and used for the Arabic class timetables, with a fall-back to the old rule (the hour) if the map does not match. Tested on the uploaded file (from a wrong 3 morning and 1 afternoon to 2 and 2, only Friday L3 being ignored) and on an earlier primary-school file, whose results stay identical."
+    },
+    {
+      "date": "2026-11-29",
+      "title": "“Notify all parents” button: absence notices to every parent in one go",
+      "goal": "The administrator asked for a button that sends absence notices to all parents together, instead of opening each class and each student one by one.",
+      "done": [
+        "The “📨 Notify all parents” button is in the toolbar (administrator only), in the “☰ Menu” and in the parent-notice panel; it opens a window listing every student, in every class, with an unjustified absence in the displayed week, with class, hours and phone; it can be narrowed to one class.",
+        "Sending: students are selected (by default those with a number who have not been notified yet) and “Start sending” is pressed; the window shows one parent at a time with the message, and one click opens a WhatsApp chat with the text ready in the same window, then the app moves on to the next parent, with “Skip”, “Stop” and a progress bar. WhatsApp does not allow fully automatic sending from a browser, so pressing “Send” inside WhatsApp remains.",
+        "The message mentions only unjustified absences (a justified one needs no notice), in Arabic or French according to the interface language; students without a phone number are marked “No number” and left out of the sending.",
+        "This device remembers who was notified each week (last 6 weeks): a “✓ Sent” mark appears, and if the student’s absences change after sending, “Absences changed since sending” invites a new notice.",
+        "The “⬇️ File for bulk sending” button exports a CSV (opens in Excel with Arabic) with class, name, phone in international format, hours and message, for use with any bulk-messaging tool.",
+        "French translation of every text in the window."
+      ],
+      "tech": "whatsappMessage becomes whatsappMessageFor(class, student, unjustified only); #bulkOverlay dialog and bkOpen/bkRender/bkStart/bkGo/bkSkip/bkStop/bkCsv functions; sent state in localStorage under the key ghiyab-bulk-sent; one named WhatsApp window reused so tabs do not pile up; Playwright test (menu, sending, file, filter, French)."
     }
   ],
   "method": [

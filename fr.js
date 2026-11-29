@@ -51,6 +51,25 @@
   var EXACT = {
     'أعلى الصفحة': 'Haut de la page',
     '☰ القائمة': '☰ Menu',
+    '📨 إشعار كل الأولياء': '📨 Prévenir tous les parents',
+    'إشعار كل أولياء التلاميذ الغائبين هذا الأسبوع بنقرة واحدة لكل ولي': 'Prévenir les parents de tous les élèves absents cette semaine, en un clic par parent',
+    '📨 إرسال إلى جميع الأولياء دفعة واحدة': '📨 Envoyer à tous les parents en une fois',
+    '📨 إرسال الإشعارات إلى الأولياء دفعة واحدة': '📨 Envoyer les avis aux parents en une fois',
+    'تُجهَّز رسالة غياب لكل تلميذ(ة) عليه غياب غير مبرَّر هذا الأسبوع، ثم تُرسَل إلى كل ولي بنقرة واحدة. لا يسمح واتساب بإرسال تلقائي كامل من المتصفح: في كل نقرة تُفتح المحادثة والرسالة جاهزة، ويبقى الضغط على «إرسال» داخل واتساب.': "Un message d’absence est préparé pour chaque élève ayant une absence non justifiée cette semaine, puis envoyé à chaque parent en un clic. WhatsApp n’autorise pas l’envoi entièrement automatique depuis un navigateur : à chaque clic, la conversation s’ouvre avec le message prêt, et il reste à appuyer sur « Envoyer » dans WhatsApp.",
+    'كل الأقسام': 'Toutes les classes',
+    'تحديد الكل': 'Tout sélectionner',
+    'إلغاء التحديد': 'Tout désélectionner',
+    '⬇️ ملف للإرسال الجماعي': '⬇️ Fichier pour envoi groupé',
+    'ملف يُفتح في إكسيل: القسم والاسم والهاتف والرسالة، لاستعماله مع أي أداة إرسال جماعي': 'Fichier ouvrable dans Excel : classe, nom, téléphone et message, pour tout outil d’envoi groupé',
+    '📲 فتح واتساب وإرسال': '📲 Ouvrir WhatsApp et envoyer',
+    '📲 فتح واتساب وإرسال (التالي)': '📲 Ouvrir WhatsApp et envoyer (suivant)',
+    'تخطي': 'Passer',
+    'إيقاف': 'Arrêter',
+    'لا يوجد رقم': 'Pas de numéro',
+    '✓ أُرسل': '✓ Envoyé',
+    'تغيّر الغياب بعد الإرسال': 'Absences modifiées depuis l’envoi',
+    'تمّت معالجة كل الأولياء المحدَّدين.': 'Tous les parents sélectionnés ont été traités.',
+    'منع المتصفح فتح واتساب. اسمحوا بالنوافذ المنبثقة لهذا الموقع ثم أعيدوا الضغط.': 'Le navigateur a bloqué l’ouverture de WhatsApp. Autorisez les fenêtres pop-up pour ce site, puis cliquez à nouveau.',
     'اسحب القسم لإعادة ترتيبه': 'Faites glisser la classe pour changer l’ordre',
     'القائمة': 'Menu',
     'كل أقسام التطبيق في قائمة واحدة': 'Toutes les sections de l’application dans un seul menu',
@@ -628,6 +647,13 @@
   /* ---------- sentence patterns: [regex, template or function] ----------
    * template: $n = group n as it is, %n = group n translated again.  */
   var SENT = [
+    [/^▶ ابدأ الإرسال \((\d+)\)$/, function (m) { return '▶ Lancer l’envoi (' + m[1] + ')'; }],
+    [/^الولي (\d+) من (\d+)$/, function (m) { return 'Parent ' + m[1] + ' sur ' + m[2]; }],
+    [/^✓ انتهى الإرسال: (\d+) من (\d+)$/, function (m) { return '✓ Envoi terminé : ' + m[1] + ' sur ' + m[2]; }],
+    [/^لا يوجد تلاميذ عليهم غياب غير مبرَّر( — .*)?\.$/, function (m) { return 'Aucun élève avec une absence non justifiée' + (m[1] || '') + '.'; }],
+    [/^(\d+) تلميذ\(ة\) عليهم غياب غير مبرَّر( — [^،]*)?، منهم (\d+) لهم رقم هاتف(?: و(\d+) بلا رقم)?(?:، وأُرسل إلى (\d+))?\.$/, function (m) {
+      return m[1] + ' élève(s) avec une absence non justifiée' + (m[2] || '') + ', dont ' + m[3] + ' avec un numéro de téléphone' + (m[4] ? ' et ' + m[4] + ' sans numéro' : '') + (m[5] ? ' ; déjà envoyé à ' + m[5] : '') + '.';
+    }],
     [/^(\d+) أسبوعا — (\d+) حالة غياب$/, '$1 semaines — $2 absences'],
     [/^🧹 تصحيح غياب هذا الأسبوع \((.*)\)$/, '🧹 Correction des absences de cette semaine ($1)'],
     [/^(\d+) تلميذ\(ة\)$/, '$1 élève(s)'],

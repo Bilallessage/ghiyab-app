@@ -660,6 +660,20 @@
         "Dans le fichier de l’établissement envoyé, il ne reste que le vendredi matin, qui compte trois séances (11 h–12 h est la troisième) alors que le tableau en a deux le matin : soit on laisse cette séance de côté, soit on porte le nombre de séances du matin à 3 puis on réimporte (ce qui ajoute une troisième séance du matin vide aux autres jours)."
       ],
       "tech": "orgHalf, orgTimeKey et la modification d’orgPeriodCols dans index.html : les colonnes de jours portent la période et une table « horaire → période, séance » (orgTimeMap) est construite à partir du tableau puis utilisée pour les emplois du temps arabes, avec retour à l’ancienne règle (l’heure) si la table ne correspond pas. Testé sur le fichier envoyé (de 3 le matin et 1 l’après-midi à tort à 2 et 2, seul le vendredi S3 étant ignoré) et sur un fichier primaire précédent, dont les résultats restent identiques."
+    },
+    {
+      "date": "2026-11-29",
+      "title": "Bouton « Prévenir tous les parents » : envoi des avis d’absence à tous les parents en une fois",
+      "goal": "L’administrateur a demandé un bouton qui envoie les avis d’absence à tous les parents d’un coup, au lieu d’ouvrir chaque classe et chaque élève un par un.",
+      "done": [
+        "Le bouton « 📨 Prévenir tous les parents » se trouve dans la barre d’outils (administrateur seulement), dans le menu « ☰ Menu » et dans le panneau d’avis aux parents ; il ouvre une fenêtre réunissant tous les élèves de toutes les classes ayant une absence non justifiée dans la semaine affichée, avec la classe, le nombre d’heures et le téléphone ; on peut se limiter à une seule classe.",
+        "Envoi : on choisit les élèves (par défaut ceux qui ont un numéro et n’ont pas encore reçu l’avis) puis « Lancer l’envoi » ; la fenêtre présente un parent à la fois avec son message, et un clic ouvre la conversation WhatsApp avec le texte prêt dans la même fenêtre, puis l’application passe au parent suivant, avec « Passer », « Arrêter » et une barre de progression. WhatsApp n’autorise pas l’envoi entièrement automatique depuis un navigateur : il reste à appuyer sur « Envoyer » dans WhatsApp.",
+        "Le message ne mentionne que les absences non justifiées (une absence justifiée ne demande pas d’avis), en arabe ou en français selon la langue de l’interface ; les élèves sans numéro sont marqués « Pas de numéro » et exclus de l’envoi.",
+        "L’appareil retient qui a été prévenu chaque semaine (6 dernières semaines) : la mention « ✓ Envoyé » apparaît, et si les absences de l’élève changent après l’envoi, « Absences modifiées depuis l’envoi » invite à le prévenir de nouveau.",
+        "Le bouton « ⬇️ Fichier pour envoi groupé » exporte un CSV (ouvrable dans Excel en arabe) avec la classe, le nom, le téléphone au format international, le nombre d’heures et le message, pour tout outil d’envoi groupé.",
+        "Traduction française de tous les textes de la fenêtre."
+      ],
+      "tech": "whatsappMessage devient whatsappMessageFor(classe, élève, seulement non justifiées) ; fenêtre #bulkOverlay et fonctions bkOpen/bkRender/bkStart/bkGo/bkSkip/bkStop/bkCsv ; état d’envoi dans localStorage sous la clé ghiyab-bulk-sent ; une seule fenêtre WhatsApp nommée réutilisée, sans multiplier les onglets ; test Playwright (menu, envoi, fichier, filtre, français)."
     }
   ],
   "method": [

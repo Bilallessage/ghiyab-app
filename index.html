@@ -350,6 +350,7 @@ header h1{font-size:34px;line-height:1.2}
 .btn.ghost,.btn.ghost.langBtn{--bc:#5B6B7F}
 .btn.danger,#logoutBtn,#logoResetBtn{--bc:#E0245E}
 #curWeekBtn,#prevWeekBtn,#newWeekBtn,#statsBtn,#catchBtn,#callBtn,#callBtn2,#parentMsgBtn{--bc:#1E6FD9}
+#bulkBtn{--bc:#0F8A52}
 #logoBtn,#periodsBtn,#orgBtn,#timesBtn,#holBtn,#backupBtn,#seasonBtn,#importBtn,#usersBtn{--bc:#7C3AED}
 #printBtn,#stuSheetBtn,#svPrintBtn,#svPngBtn,#svXlsBtn,#cuPrintBtn,#cuXlsBtn{--bc:#0F8A52}
 /* the class tabs can be dragged into another order */
@@ -532,7 +533,10 @@ a.btn.wa.done{background:linear-gradient(135deg,#0E9F8E,#0A7568)}
 </div>
 
 <div class="panel" id="notifyPanel">
-  <h3 style="margin:0 0 10px;font-size:14px;color:var(--teal)">🔔 إشعار أولياء الأمور بالغياب عبر واتساب — قسم <span id="notifyClassName"></span></h3>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:0 0 10px">
+    <h3 style="margin:0;font-size:14px;color:var(--teal)">🔔 إشعار أولياء الأمور بالغياب عبر واتساب — قسم <span id="notifyClassName"></span></h3>
+    <button class="btn wa" type="button" id="bulkBtn2" onclick="bkOpen()" style="font-size:13px">📨 إرسال إلى جميع الأولياء دفعة واحدة</button>
+  </div>
   <div id="notifyHost"></div>
 </div>
 
@@ -610,6 +614,39 @@ a.btn.wa.done{background:linear-gradient(135deg,#0E9F8E,#0A7568)}
     <p id="modalMsg"></p>
     <input type="text" id="modalInput" class="modal-input" style="display:none">
     <div class="modal-actions" id="modalActions"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="bulkOverlay" style="display:none">
+  <div class="modal-box" style="max-width:640px;max-height:92vh;overflow:auto">
+    <h3 style="margin:0 0 6px;color:var(--teal);font-size:15px">📨 إرسال الإشعارات إلى الأولياء دفعة واحدة</h3>
+    <p class="sub" id="bkIntro" style="margin:0 0 10px;line-height:1.7">تُجهَّز رسالة غياب لكل تلميذ(ة) عليه غياب غير مبرَّر هذا الأسبوع، ثم تُرسَل إلى كل ولي بنقرة واحدة. لا يسمح واتساب بإرسال تلقائي كامل من المتصفح: في كل نقرة تُفتح المحادثة والرسالة جاهزة، ويبقى الضغط على «إرسال» داخل واتساب.</p>
+    <div id="bkSetup">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px">
+        <select id="bkScope" class="modal-input" style="width:auto;margin:0" onchange="bkSelReset();bkRender()"></select>
+        <button class="btn ghost" type="button" onclick="bkSelAll(true)" style="padding:5px 10px;font-size:12px">تحديد الكل</button>
+        <button class="btn ghost" type="button" onclick="bkSelAll(false)" style="padding:5px 10px;font-size:12px">إلغاء التحديد</button>
+      </div>
+      <div id="bkSum" class="sub" style="margin-bottom:6px"></div>
+      <div id="bkList" style="max-height:44vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:2px 10px"></div>
+      <div class="modal-actions" style="margin-top:12px">
+        <button class="btn wa" type="button" id="bkStart" onclick="bkStart()">▶ ابدأ الإرسال</button>
+        <button class="btn" type="button" id="bkCsv" onclick="bkCsv()" title="ملف يُفتح في إكسيل: القسم والاسم والهاتف والرسالة، لاستعماله مع أي أداة إرسال جماعي">⬇️ ملف للإرسال الجماعي</button>
+        <button class="btn ghost" type="button" onclick="bkClose()">إغلاق</button>
+      </div>
+    </div>
+    <div id="bkRun" style="display:none">
+      <div class="sub" id="bkProg" style="margin-bottom:6px;font-weight:700"></div>
+      <div style="height:8px;border-radius:6px;background:var(--line);overflow:hidden;margin-bottom:10px"><div id="bkBar" style="height:100%;width:0;background:#25D366"></div></div>
+      <div id="bkCur" style="font-size:15px;font-weight:700;margin-bottom:4px"></div>
+      <div id="bkPhone" class="sub" dir="ltr" style="text-align:right;margin-bottom:8px"></div>
+      <div id="bkMsg" class="sub" style="white-space:pre-wrap;line-height:1.7;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:10px;max-height:24vh;overflow:auto"></div>
+      <div class="modal-actions">
+        <button class="btn wa" type="button" id="bkGo" onclick="bkGo()">📲 فتح واتساب وإرسال</button>
+        <button class="btn ghost" type="button" id="bkSkip" onclick="bkSkip()">تخطي</button>
+        <button class="btn ghost" type="button" onclick="bkStop()">إيقاف</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -999,7 +1036,7 @@ window.addEventListener('scroll',scrollNavUpdate,{passive:true});
    Each entry stands for an existing button: it is shown only if that button is shown for this account
    (so a teacher or a read-only account sees fewer entries), and a click goes back to the table and clicks it. */
 const MENU_GROUPS=[
-  {k:'nav',t:'التصفّح والعرض',items:[['@home'],['statsBtn'],['catchBtn'],['callBtn'],['parentMsgBtn'],['prevWeekBtn'],['curWeekBtn'],['newWeekBtn']]},
+  {k:'nav',t:'التصفّح والعرض',items:[['@home'],['statsBtn'],['catchBtn'],['callBtn'],['bulkBtn'],['parentMsgBtn'],['prevWeekBtn'],['curWeekBtn'],['newWeekBtn']]},
   {k:'set',t:'الإعدادات',items:[['periodsBtn'],['orgBtn'],['timesBtn'],['holBtn'],['importBtn'],['logoBtn'],['backupBtn'],['seasonBtn'],['usersBtn']]},
   {k:'ok',t:'الطباعة',items:[['printBtn'],['stuSheetBtn']]},
   {k:'out',t:'الحساب',items:[['@lang'],['logoutBtn']]}
@@ -1367,16 +1404,18 @@ function instDisplay(){ return LANG==='fr' ? ((state.instNameFr||'').trim() || T
 function frClass(c){ const t=T(c); return /^Classe\b/.test(t)?t:'Classe '+c; }
 function ntHoursFr(n){ return n===1?'1 heure':n+' heures'; }
 function frMonthOf(m){ return /^[aeiouéèhAEIOU]/.test(m)?"d'"+m:'de '+m; }
-function whatsappMessage(si){
-  const cls=state.data[currentClass];
+function whatsappMessage(si){ return whatsappMessageFor(currentClass,si,false); }
+// only: only the unjustified absences (a justified one needs no notice)
+function whatsappMessageFor(cn,si,only){
+  const cls=state.data[cn];
   const name=cls.names[si];
-  const sessions=cls.absences[si].map((v,i)=>v?colLabel(i):null).filter(Boolean);
+  const sessions=cls.absences[si].map((v,i)=>(only?v===true:v)?colLabel(i):null).filter(Boolean);
   if(LANG==='fr'){
     const per=(state.weekFrom&&state.weekTo)?` durant la semaine du ${state.weekFrom} au ${state.weekTo}`:'';
-    return `Bonjour, nous vous informons de l'absence de votre enfant « ${name} » (${frClass(currentClass)})${per} lors des séances suivantes : ${sessions.map(T).join(', ')}.\nL'administration — ${instDisplay()}`;
+    return `Bonjour, nous vous informons de l'absence de votre enfant « ${name} » (${frClass(cn)})${per} lors des séances suivantes : ${sessions.map(T).join(', ')}.\nL'administration — ${instDisplay()}`;
   }
   const period=(state.weekFrom&&state.weekTo)?` خلال الأسبوع من ${state.weekFrom} إلى ${state.weekTo}`:'';
-  return `السلام عليكم، نحيطكم علما بتسجيل غياب ابنكم/ابنتكم "${name}" (القسم ${currentClass})${period} في الحصص التالية: ${sessions.join('، ')}.\nإدارة ${state.instName}`;
+  return `السلام عليكم، نحيطكم علما بتسجيل غياب ابنكم/ابنتكم "${name}" (القسم ${cn})${period} في الحصص التالية: ${sessions.join('، ')}.\nإدارة ${state.instName}`;
 }
 // ================= automatic parent notices =================
 // 1 hour of absence this month  -> notice to the parent
@@ -1723,7 +1762,8 @@ function addBarHtml(){
       ${canWrite?`<button class="btn ghost" id="importBtn" onclick="document.getElementById('xlsFile').click()">📥 استيراد لائحة من إكسيل</button>`:''}
       ${canMark?`<button class="btn" id="noneBtn" type="button" onmousedown="event.preventDefault()" onclick="teacherCalledNow()" title="تمّ النداء ولا غائب في حصتكم الحالية">✅ لا أحد</button>`:''}
       ${canWrite?`<button class="btn ghost" id="callBtn2" type="button" onclick="openCallFollow()" title="هل قام الأساتذة بالنداء؟">✅ متابعة النداء</button>
-      <button class="btn ghost" id="parentMsgBtn" type="button" style="margin-inline-start:auto" onclick="parentMsgOpen()" title="كتابة رسالة واتساب إلى ولي أمر تلميذ(ة) في موضوع غير الغياب">💬 رسالة إلى ولي أمر</button>
+      <button class="btn ghost" id="bulkBtn" type="button" style="margin-inline-start:auto" onclick="bkOpen()" title="إشعار كل أولياء التلاميذ الغائبين هذا الأسبوع بنقرة واحدة لكل ولي">📨 إشعار كل الأولياء</button>
+      <button class="btn ghost" id="parentMsgBtn" type="button" onclick="parentMsgOpen()" title="كتابة رسالة واتساب إلى ولي أمر تلميذ(ة) في موضوع غير الغياب">💬 رسالة إلى ولي أمر</button>
       <button class="btn ghost" id="seasonBtn" onclick="seasonDialog()" title="حفظ غياب الموسم الدراسي كاملا في الأرشيف وبدء موسم جديد">🗄️ أرشفة الموسم</button>`:''}
     </div>`;
 }
@@ -2224,6 +2264,114 @@ function holidaysAdd(){
     return;
   }
   apply();
+}
+// ---- «إشعار كل الأولياء»: the absence notice of every absent student of the week, sent parent after parent with one click each ----
+// WhatsApp never lets a web page send by itself: each click opens the chat with the message ready and the person only presses «Send» there.
+// Who has been notified is remembered on this device only (localStorage), per week, with the number of hours at that moment.
+const BK_KEY='ghiyab-bulk-sent';
+let bkSel=new Set(), bkSelInit=false, bkQueue=[], bkPos=0;
+function bkSentAll(){ try{ return JSON.parse(localStorage.getItem(BK_KEY)||'{}')||{}; }catch(e){ return {}; } }
+function bkSentWeek(){ return bkSentAll()[state.weekFrom||'now']||{}; }
+function bkSentMark(key,n){
+  try{
+    const all=bkSentAll(), w=state.weekFrom||'now'; (all[w]=all[w]||{})[key]=n;
+    const keep={}; Object.keys(all).sort().slice(-6).forEach(k=>{ keep[k]=all[k]; });
+    localStorage.setItem(BK_KEY,JSON.stringify(keep));
+  }catch(e){}
+}
+function bkItems(){
+  const scope=document.getElementById('bkScope').value, sent=bkSentWeek(), out=[];
+  state.classNames.forEach(cn=>{
+    if(scope!=='*'&&cn!==scope) return;
+    const cls=state.data[cn]; if(!cls) return;
+    cls.names.forEach((name,si)=>{
+      const n=((cls.absences||[])[si]||[]).filter(v=>v===true).length; if(!name||!n) return;
+      const key=cn+'|'+name, phone=normalizePhone((cls.phones||[])[si]);
+      out.push({cn,si,name,n,phone,key,state:sent[key]==null?'':(sent[key]===n?'ok':'chg')});
+    });
+  });
+  return out;
+}
+function bkOpen(){
+  if(!canWrite) return;
+  const sc=document.getElementById('bkScope');
+  sc.innerHTML='<option value="*">كل الأقسام</option>'+state.classNames.map(c=>'<option value="'+svEsc(c)+'">'+svEsc(LANG==='fr'?frClass(c):c)+'</option>').join('');
+  sc.value='*'; bkSelInit=false; bkSel=new Set();
+  document.getElementById('bkSetup').style.display=''; document.getElementById('bkRun').style.display='none';
+  document.getElementById('bulkOverlay').style.display='flex';
+  bkRender();
+}
+function bkClose(){ document.getElementById('bulkOverlay').style.display='none'; bkQueue=[]; }
+function bkSelReset(){ bkSelInit=false; }
+function bkSelAll(on){ bkSelInit=true; bkSel=new Set(on?bkItems().filter(x=>x.phone).map(x=>x.key):[]); bkRender(); }
+function bkToggle(key,on){ bkSelInit=true; if(on) bkSel.add(key); else bkSel.delete(key); bkRender(true); }
+function bkRender(keepScroll){
+  const items=bkItems(), box=document.getElementById('bkList'), top=box.scrollTop;
+  if(!bkSelInit){ bkSel=new Set(items.filter(x=>x.phone&&x.state!=='ok').map(x=>x.key)); bkSelInit=true; }   // by default: with a number, and not yet notified
+  const withPhone=items.filter(x=>x.phone).length, noPhone=items.length-withPhone, done=items.filter(x=>x.state==='ok').length;
+  const wk=(state.weekFrom&&state.weekTo)?(' — '+state.weekFrom+' → '+state.weekTo):'';
+  document.getElementById('bkSum').textContent=items.length
+    ?(items.length+' تلميذ(ة) عليهم غياب غير مبرَّر'+wk+'، منهم '+withPhone+' لهم رقم هاتف'+(noPhone?(' و'+noPhone+' بلا رقم'):'')+(done?('، وأُرسل إلى '+done):'')+'.')
+    :('لا يوجد تلاميذ عليهم غياب غير مبرَّر'+wk+'.');
+  box.innerHTML=items.map(x=>{
+    const st=!x.phone?'<span class="sub" style="color:var(--absent)">لا يوجد رقم</span>'
+      :x.state==='ok'?'<span class="sub" style="color:#128C46;font-weight:700">✓ أُرسل</span>'
+      :x.state==='chg'?'<span class="sub" style="color:#B26A00;font-weight:700">تغيّر الغياب بعد الإرسال</span>':'';
+    return '<label class="cu-rcp" style="cursor:'+(x.phone?'pointer':'default')+'"><input type="checkbox" '+(x.phone?'':'disabled ')+(bkSel.has(x.key)?'checked ':'')+'onchange="bkToggle(\''+x.key.replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;')+'\',this.checked)"> <span class="nm"><bdi>'+svEsc(x.name)+'</bdi></span><span class="nn"><bdi>'+svEsc(x.cn)+'</bdi></span><span class="nn">'+ntHoursText(x.n)+'</span>'+st+'</label>';
+  }).join('');
+  box.scrollTop=keepScroll?top:0;
+  const k=items.filter(x=>x.phone&&bkSel.has(x.key)).length;
+  const go=document.getElementById('bkStart'); go.textContent='▶ ابدأ الإرسال ('+k+')'; go.disabled=!k; go.style.opacity=k?'':'.5';
+  const cv=document.getElementById('bkCsv'); cv.disabled=!k; cv.style.opacity=k?'':'.5';
+}
+function bkChosen(){ return bkItems().filter(x=>x.phone&&bkSel.has(x.key)); }
+function bkStart(){
+  bkQueue=bkChosen(); bkPos=0; if(!bkQueue.length) return;
+  document.getElementById('bkSetup').style.display='none'; document.getElementById('bkRun').style.display='';
+  bkStep();
+}
+function bkStep(){
+  const q=bkQueue, n=q.length, bar=document.getElementById('bkBar');
+  bar.style.width=Math.round(100*bkPos/n)+'%';
+  if(bkPos>=n){
+    document.getElementById('bkProg').textContent='✓ انتهى الإرسال: '+n+' من '+n;
+    document.getElementById('bkCur').textContent='تمّت معالجة كل الأولياء المحدَّدين.';
+    document.getElementById('bkPhone').textContent=''; document.getElementById('bkMsg').textContent='';
+    document.getElementById('bkGo').style.display='none'; document.getElementById('bkSkip').style.display='none';
+    return;
+  }
+  const x=q[bkPos];
+  document.getElementById('bkGo').style.display=''; document.getElementById('bkSkip').style.display='';
+  document.getElementById('bkProg').textContent='الولي '+(bkPos+1)+' من '+n;
+  document.getElementById('bkCur').textContent=x.name+' — '+(LANG==='fr'?frClass(x.cn):x.cn);
+  document.getElementById('bkPhone').textContent='+'+x.phone;
+  document.getElementById('bkMsg').textContent=whatsappMessageFor(x.cn,x.si,true);
+  const go=document.getElementById('bkGo'); go.textContent='📲 فتح واتساب وإرسال'+(bkPos?' (التالي)':''); go.focus({preventScroll:true});
+}
+function bkGo(){
+  const x=bkQueue[bkPos]; if(!x) return;
+  const url='https://wa.me/'+x.phone+'?text='+encodeURIComponent(whatsappMessageFor(x.cn,x.si,true));
+  // one named window reused for every parent: no pile of tabs
+  let w=null; try{ w=window.open('about:blank','ghiyab_wa'); }catch(e){}
+  if(!w){ showAlert('منع المتصفح فتح واتساب. اسمحوا بالنوافذ المنبثقة لهذا الموقع ثم أعيدوا الضغط.'); return; }
+  try{ w.opener=null; }catch(e){}
+  w.location.href=url;
+  bkSentMark(x.key,x.n); bkPos++; bkStep();
+}
+function bkSkip(){ bkPos++; bkStep(); }
+function bkStop(){
+  document.getElementById('bkRun').style.display='none'; document.getElementById('bkSetup').style.display='';
+  bkQueue=[]; bkSelInit=false; bkRender();
+}
+function bkCsv(){
+  const rows=bkChosen(); if(!rows.length) return;
+  const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  const lines=[['القسم','الاسم','الهاتف','عدد الحصص','الرسالة'].map(q).join(',')];
+  rows.forEach(x=>lines.push([x.cn,x.name,'+'+x.phone,x.n,whatsappMessageFor(x.cn,x.si,true)].map(q).join(',')));
+  const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='absence-notices-'+(state.weekFrom||todayIso())+'.csv'; document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500);
 }
 // ---- «رسالة إلى ولي أمر»: a free WhatsApp message to a parent about something other than absences ----
 let pmDirty=false;
