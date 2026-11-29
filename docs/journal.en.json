@@ -623,6 +623,18 @@
         "The menu closes by tapping outside or with the Esc key, can be driven with the ▲▼ arrow keys, and ☰ pulses pink when an account is waiting for approval; the menu is fully translated into French."
       ],
       "tech": "MENU_GROUPS, menuBuild, menuToggle and menuGo in index.html, the #appMenu element and a few translation lines in fr.js. The menu reads the state of the original buttons when it opens, so nothing needs maintaining when permissions change. Tested on desktop, phone (390 px) and in French: 39 checks (opening, position inside the screen, going to statistics, catch-up and the sheet, opening a settings dialog from the statistics, closing with Esc and by clicking outside, no page errors)."
+    },
+    {
+      "date": "2026-11-29",
+      "title": "Reordering the class buttons by drag and drop",
+      "goal": "The administrator asked for the class-name buttons to be reorderable with the “click and drag” feature.",
+      "done": [
+        "The administrator can press the button of any class and drag it to the wanted place among the other classes; the button moves live between its neighbours and gets a dashed outline while dragging, and the new order is saved on drop, shown to all users and kept after the page is reloaded.",
+        "It works with a mouse and with a finger on the phone: on the phone a short, held press on the button is needed before dragging, so scrolling the page with a finger stays normal; a plain tap on the button still selects the class.",
+        "The Esc key cancels the drag and restores the previous order, and dropping does not change the selected class; the buttons do not move for teacher and read-only accounts (the order is the administrator’s alone).",
+        "The order does not touch the absence data, the archive or the statistics, because they are tied to the class name and not to its position; a tooltip “Drag the class to change the order” appears on hover (translated into French)."
+      ],
+      "tech": "Functions tabsBindDrag, tabDragMove, tabDragApply and tabDragEnd in index.html, on pointer events (mouse, pen, touch), with a 320 ms timer for touch and page scrolling blocked while dragging by a non-passive touchmove; the swap happens at the middle of the button to avoid flicker and is checked again after each move because the buttons wrap onto several rows; the order is stored in state.classNames through save(). Tested on desktop and by touch on the phone (first tab dragged to the last place, saved after reload, plain click, Esc cancel, lack of permission); the navigation and menu tests stay green."
     }
   ],
   "method": [

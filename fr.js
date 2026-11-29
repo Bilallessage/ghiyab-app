@@ -51,6 +51,7 @@
   var EXACT = {
     'أعلى الصفحة': 'Haut de la page',
     '☰ القائمة': '☰ Menu',
+    'اسحب القسم لإعادة ترتيبه': 'Faites glisser la classe pour changer l’ordre',
     'القائمة': 'Menu',
     'كل أقسام التطبيق في قائمة واحدة': 'Toutes les sections de l’application dans un seul menu',
     'التصفّح والعرض': 'Consulter',

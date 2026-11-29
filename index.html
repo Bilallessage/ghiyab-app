@@ -352,6 +352,11 @@ header h1{font-size:34px;line-height:1.2}
 #curWeekBtn,#prevWeekBtn,#newWeekBtn,#statsBtn,#catchBtn,#callBtn,#callBtn2,#parentMsgBtn{--bc:#1E6FD9}
 #logoBtn,#periodsBtn,#orgBtn,#timesBtn,#holBtn,#backupBtn,#seasonBtn,#importBtn,#usersBtn{--bc:#7C3AED}
 #printBtn,#stuSheetBtn,#svPrintBtn,#svPngBtn,#svXlsBtn,#cuPrintBtn,#cuXlsBtn{--bc:#0F8A52}
+/* the class tabs can be dragged into another order */
+#tabs.reorderable .tab[data-c]{cursor:grab;-webkit-user-select:none;user-select:none;-webkit-user-drag:none;-webkit-touch-callout:none}
+#tabs.reordering .tab[data-c]{cursor:grabbing}
+#tabs .tab.dragging{opacity:.8;transform:scale(1.07);box-shadow:0 6px 16px rgba(0,0,0,.3);outline:2px dashed var(--t2);outline-offset:2px;position:relative;z-index:2}
+body.tabdragging{-webkit-user-select:none;user-select:none;cursor:grabbing}
 /* the dropdown menu */
 #menuBtn,#menuBtnM{--bc:#C2127D;font-size:14px;padding:7px 16px;flex:none}
 .wkdates #menuBtn{font-size:13px;padding:5px 12px}
@@ -1543,10 +1548,13 @@ function colLabel(i){ return colLabelPc(i); }
 
 function renderTabs(){
   const host=document.getElementById('tabs');
+  tabsBindDrag();
   host.innerHTML="";
   state.classNames.forEach(c=>{
     const b=document.createElement('button');
     b.className='tab'+(c===currentClass?' active':'');
+    b.dataset.c=c;
+    if(canWrite) b.title='اسحب القسم لإعادة ترتيبه';
     b.onclick=()=>{currentClass=c; selected.clear(); renderAll();};
     const label=document.createElement('span');
     label.textContent='القسم: '+c;
@@ -1567,6 +1575,7 @@ function renderTabs(){
     }
     host.appendChild(b);
   });
+  host.classList.toggle('reorderable',!!canWrite);
   if(canWrite){
     const addBtn=document.createElement('button');
     addBtn.className='tab add-tab';
@@ -1574,6 +1583,60 @@ function renderTabs(){
     addBtn.onclick=addClass;
     host.appendChild(addBtn);
   }
+}
+/* ---- click and drag the class tabs to put them in the order you want (administrator only) ----
+   A mouse or a pen starts the drag after a few pixels; a finger needs a short press first, so that a normal swipe still scrolls the page.
+   The tab moves live between its neighbours; the new order is saved when it is dropped. */
+let tabDrag=null, tabDragSwallow=false;
+function tabDragEnd(cancel){
+  const d=tabDrag; if(!d) return; tabDrag=null; clearTimeout(d.timer);
+  if(!d.on) return;
+  const host=document.getElementById('tabs');
+  d.b.classList.remove('dragging'); host.classList.remove('reordering'); document.body.classList.remove('tabdragging');
+  tabDragSwallow=true; setTimeout(()=>{ tabDragSwallow=false; },60);
+  const order=[...host.querySelectorAll('.tab[data-c]')].map(x=>x.dataset.c);
+  const same=order.length===state.classNames.length&&order.every((c,i)=>c===state.classNames[i]);
+  if(cancel||same||!canWrite){ renderTabs(); return; }
+  state.classNames=order; save(); renderTabs();
+}
+function tabDragMove(e){
+  const d=tabDrag; if(!d||e.pointerId!==d.id) return;
+  if(!d.on){
+    const far=Math.hypot(e.clientX-d.x,e.clientY-d.y);
+    if(d.touch){ if(far>10){ clearTimeout(d.timer); tabDrag=null; } return; }   // a finger that moves first is a scroll
+    if(far<5) return;
+    d.on=true; d.b.classList.add('dragging'); document.getElementById('tabs').classList.add('reordering'); document.body.classList.add('tabdragging');
+  }
+  d.px=e.clientX; d.py=e.clientY; tabDragApply(d,6);
+}
+function tabDragApply(d,again){
+  if(tabDrag!==d||!d.on) return;
+  const host=document.getElementById('tabs');
+  const t=(document.elementFromPoint(d.px,d.py)||host).closest('#tabs .tab[data-c]');
+  if(!t||t===d.b) return;
+  const r=t.getBoundingClientRect(), rtl=getComputedStyle(host).direction==='rtl';
+  const onLaterHalf=rtl?d.px<=r.left+r.width/2:d.px>=r.left+r.width/2;      // later in the list = to the left in Arabic
+  const bBeforeT=!!(d.b.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING);
+  let moved=false;
+  if(bBeforeT&&onLaterHalf){ t.after(d.b); moved=true; } else if(!bBeforeT&&!onLaterHalf){ t.before(d.b); moved=true; }
+  // the tabs reflow after a move (they wrap onto several rows): look again at what is now under the pointer
+  if(moved&&again>0) requestAnimationFrame(()=>tabDragApply(d,again-1));
+}
+function tabsBindDrag(){
+  const host=document.getElementById('tabs'); if(!host||host._dragBound) return; host._dragBound=true;
+  host.addEventListener('pointerdown',e=>{
+    if(!canWrite||e.button>0||tabDrag) return;
+    const b=e.target.closest('.tab[data-c]'); if(!b||e.target.closest('.tab-edit')) return;
+    const d=tabDrag={b,x:e.clientX,y:e.clientY,id:e.pointerId,on:false,touch:e.pointerType==='touch',timer:null};
+    if(d.touch) d.timer=setTimeout(()=>{ if(tabDrag===d){ d.on=true; b.classList.add('dragging'); host.classList.add('reordering'); document.body.classList.add('tabdragging'); if(navigator.vibrate) try{navigator.vibrate(15);}catch(_){} } },320);
+  });
+  host.addEventListener('click',e=>{ if(tabDragSwallow){ e.stopPropagation(); e.preventDefault(); } },true);
+  host.addEventListener('dragstart',e=>e.preventDefault());
+  document.addEventListener('pointermove',tabDragMove);
+  document.addEventListener('pointerup',()=>tabDragEnd(false));
+  document.addEventListener('pointercancel',()=>tabDragEnd(true));
+  document.addEventListener('touchmove',e=>{ if(tabDrag&&tabDrag.on&&e.cancelable) e.preventDefault(); },{passive:false});
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&tabDrag&&tabDrag.on) tabDragEnd(true); });
 }
 function renameClass(oldName){
   if(!canWrite) return;

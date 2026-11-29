@@ -623,6 +623,18 @@
         "Le menu se ferme en cliquant à côté ou avec la touche Échap, se parcourt avec les flèches ▲▼ du clavier, et ☰ pulse en rose quand un compte attend l’approbation ; le menu est entièrement traduit en français."
       ],
       "tech": "MENU_GROUPS, menuBuild, menuToggle et menuGo dans index.html, l’élément #appMenu et quelques lignes de traduction dans fr.js. Le menu lit l’état des boutons d’origine à l’ouverture ; il n’y a donc rien à maintenir quand les droits changent. Testé sur ordinateur, mobile (390 px) et en français : 39 vérifications (ouverture, position dans l’écran, passage aux statistiques, au rattrapage et au tableau, ouverture d’une fenêtre de réglage depuis les statistiques, fermeture par Échap et par clic extérieur, aucune erreur de page)."
+    },
+    {
+      "date": "2026-11-29",
+      "title": "Réorganiser les boutons des classes par glisser-déposer",
+      "goal": "L’administrateur a demandé que les boutons portant les noms des classes soient réorganisables par « cliquer-glisser ».",
+      "done": [
+        "L’administrateur peut appuyer sur le bouton d’une classe et le faire glisser à l’endroit voulu parmi les autres classes ; le bouton se déplace en direct entre ses voisins et s’entoure d’un cadre pointillé pendant le glissement ; le nouvel ordre est enregistré au dépôt, visible par tous les utilisateurs et conservé après rechargement de la page.",
+        "Cela fonctionne à la souris et au doigt sur mobile : sur mobile, il faut un appui bref et prolongé sur le bouton avant de glisser, afin que le défilement de la page au doigt reste normal ; un simple clic sur le bouton choisit toujours la classe.",
+        "La touche Échap annule le glissement et rétablit l’ordre précédent, et le dépôt ne change pas la classe sélectionnée ; les boutons ne bougent pas pour les comptes professeurs et lecture seule (l’ordre relève du seul administrateur).",
+        "L’ordre ne touche ni les données d’absence, ni l’archive, ni les statistiques, car elles sont liées au nom de la classe et non à sa position ; une info-bulle « Faites glisser la classe pour changer l’ordre » s’affiche au survol (traduite en français)."
+      ],
+      "tech": "Fonctions tabsBindDrag, tabDragMove, tabDragApply et tabDragEnd dans index.html, sur les événements pointer (souris, stylet, tactile), avec un minuteur de 320 ms pour le tactile et le défilement bloqué pendant le glissement par un touchmove non passif ; l’échange de position se fait au milieu du bouton pour éviter les oscillations et l’on réexamine après chaque déplacement, les boutons se répartissant sur plusieurs lignes ; l’ordre est enregistré dans state.classNames via save(). Testé sur ordinateur et au toucher sur mobile (premier onglet glissé en dernière position, enregistrement après rechargement, clic simple, annulation par Échap, absence de droit) ; les tests de navigation et de menu restent verts."
     }
   ],
   "method": [
