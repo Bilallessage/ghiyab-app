@@ -647,6 +647,19 @@
         "The fix works in Arabic (right-to-left) and in French (left-to-right) and does not touch the vertical phone layout or printing."
       ],
       "tech": "The functions hBlock and hTailPad in index.html compute the distance needed and put it in the variable --tailPad, which .sheetwrap turns into padding-inline-end; hTailPad is called by syncHeaderOffset and by hJump. Tested with several period counts ([3,2], [3,0], [2,0], [5,0], [1,1], [0,3]): the gap, which ranged from 26 to 532 px before the fix, is at most 1 px in both directions; the navigation, menu and drag tests stay green."
+    },
+    {
+      "date": "2026-11-29",
+      "title": "Fix for the school-organisation import: morning and afternoon taken from the file’s headings",
+      "goal": "When importing the school-organisation file, the administrator got the message “The file has 3 morning lessons and 1 afternoon lesson while the current sheet has 2 and 2” and asked how to deal with it.",
+      "done": [
+        "Cause: the application decided “morning” or “afternoon” only from the lesson’s start hour (before 13:00 = morning), so the 11:30–12:55 lesson, the first of the afternoon in this file, was counted as a third morning lesson; this shifted the afternoon lessons back one place and produced the message; the fault was in reading the file, not in the user’s settings.",
+        "Fix: the import now relies on each day’s heading in the file (“Monday morning” and “Monday afternoon”) to choose the period, and falls back on the hour only if the file has no such headings; Monday to Thursday are therefore read as two morning and two afternoon lessons, as in the file.",
+        "The Arabic timetable of each class (the sheet “استعمالات الزمن للأقسام”) is now linked to the lessons by the time written above each column, as in the organisation table, and the break columns (“راحة”) are left out, so the subjects of the lessons no longer get mixed up.",
+        "The message is now precise: it gives the number of cells ignored and the exact day and lesson (for example “9 cells ignored … Friday morning L3”) and appears only if the extra lessons really contain a subject; it is translated into French.",
+        "In the uploaded institution file only Friday morning remains, with three lessons (11:00–12:00 is the third) while the sheet has two in the morning: either that lesson is left out, or the number of morning lessons is raised to 3 and the file imported again (this adds an empty third morning lesson to the other days)."
+      ],
+      "tech": "orgHalf, orgTimeKey and a change to orgPeriodCols in index.html: the day columns carry the period, and a “time → period, lesson” map (orgTimeMap) is built from the grid and used for the Arabic class timetables, with a fall-back to the old rule (the hour) if the map does not match. Tested on the uploaded file (from a wrong 3 morning and 1 afternoon to 2 and 2, only Friday L3 being ignored) and on an earlier primary-school file, whose results stay identical."
     }
   ],
   "method": [

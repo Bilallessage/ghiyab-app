@@ -647,6 +647,19 @@
         "La correction fonctionne en arabe (sens droite-gauche) et en français (sens gauche-droite) et ne touche ni la version mobile verticale ni l’impression."
       ],
       "tech": "Les fonctions hBlock et hTailPad dans index.html calculent la distance nécessaire et la placent dans la variable --tailPad, que .sheetwrap transforme en padding-inline-end ; hTailPad est appelée par syncHeaderOffset et par hJump. Testé avec plusieurs nombres de séances ([3,2], [3,0], [2,0], [5,0], [1,1], [0,3]) : le vide, qui allait de 26 à 532 px avant la correction, est d’au plus 1 px dans les deux sens ; les tests de navigation, de menu et de glissement restent verts."
+    },
+    {
+      "date": "2026-11-29",
+      "title": "Correction de l’import de l’organisation pédagogique : matin et après-midi selon l’en-tête du fichier",
+      "goal": "À l’import du fichier d’organisation pédagogique, l’administrateur a reçu le message « Le fichier contient 3 séances le matin et 1 l’après-midi alors que le tableau actuel en a 2 et 2 » et a demandé comment le traiter.",
+      "done": [
+        "Cause : l’application décidait « matin » ou « après-midi » uniquement d’après l’heure de début de la séance (avant 13 h = matin) ; la séance de 11 h 30–12 h 55, première de l’après-midi dans ce fichier, était donc comptée comme une troisième séance du matin, ce qui décalait d’un cran les séances de l’après-midi et provoquait le message ; l’erreur venait de la lecture du fichier et non des réglages de l’utilisateur.",
+        "Correction : l’import s’appuie désormais sur l’en-tête de chaque jour dans le fichier (« Lundi matin » et « Lundi après-midi ») pour choisir la période, et ne se rabat sur l’heure que si le fichier n’a pas ces en-têtes ; le lundi au jeudi sont donc lus comme deux séances le matin et deux l’après-midi, comme dans le fichier.",
+        "Les emplois du temps de chaque classe écrits en arabe (feuille « استعمالات الزمن للأقسام ») sont maintenant reliés aux séances d’après l’horaire inscrit au-dessus de chaque colonne, comme dans le tableau d’organisation, et les colonnes de pause (« راحة ») sont écartées, si bien que les matières des séances ne se mélangent plus.",
+        "Le message est devenu précis : il indique le nombre de cases ignorées, le jour et la séance exacts (par exemple « 9 cases ignorées … Vendredi matin S3 ») et n’apparaît que si les séances en trop contiennent vraiment une matière ; il est traduit en français.",
+        "Dans le fichier de l’établissement envoyé, il ne reste que le vendredi matin, qui compte trois séances (11 h–12 h est la troisième) alors que le tableau en a deux le matin : soit on laisse cette séance de côté, soit on porte le nombre de séances du matin à 3 puis on réimporte (ce qui ajoute une troisième séance du matin vide aux autres jours)."
+      ],
+      "tech": "orgHalf, orgTimeKey et la modification d’orgPeriodCols dans index.html : les colonnes de jours portent la période et une table « horaire → période, séance » (orgTimeMap) est construite à partir du tableau puis utilisée pour les emplois du temps arabes, avec retour à l’ancienne règle (l’heure) si la table ne correspond pas. Testé sur le fichier envoyé (de 3 le matin et 1 l’après-midi à tort à 2 et 2, seul le vendredi S3 étant ignoré) et sur un fichier primaire précédent, dont les résultats restent identiques."
     }
   ],
   "method": [

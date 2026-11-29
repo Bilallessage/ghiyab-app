@@ -645,7 +645,10 @@
     [/^تم تحديث المادة والأستاذ في (\d+) (?:قسم|أقسام) \((\d+) حصة\)(?:، منها (\d+) (?:قسم جديد|أقسام جديدة))?\.$/, function (m) { return 'Matière et professeur mis à jour dans ' + m[1] + ' classe(s) (' + m[2] + ' séances)' + (m[3] ? ', dont ' + m[3] + ' nouvelle(s) classe(s)' : '') + '.'; }],
     [/^رموز بلا أستاذ في الملف: (.*) \(كُتبت كما هي في خانة المادة\)\.$/, 'Codes sans professeur dans le fichier : $1 (écrits tels quels dans la case matière).'],
     [/^في (\d+) حصة تختلف المادة في جدول الأستاذ عن جدول القسم \(مثال: (.*)\)، واعتُمدت مادة الأستاذ\.$/, 'Dans $1 séance(s), la matière du tableau du professeur diffère de celle de la classe (exemple : $2) ; la matière du professeur a été retenue.'],
-    [/^الملف يحتوي على (\d+) حصص صباحا و(\d+) مساء بينما الجدول الحالي (\d+) صباحا و(\d+) مساء: تُهمَل الحصص الزائدة \(عدّلوا «عدد الحصص» ثم أعيدوا الاستيراد إن لزم\)\.$/, 'Le fichier contient $1 séances le matin et $2 l\'après-midi alors que le tableau actuel en a $3 et $4 : les séances en trop sont ignorées (modifiez « Nombre de séances » puis réimportez si nécessaire).'],
+    [/^تُهمَل (\d+) خانة لأن الجدول الحالي \((\d+) صباحا و(\d+) مساء\) لا يتسع لها: (.+)\. عدّلوا «عدد الحصص» ثم أعيدوا الاستيراد إن أردتم إدراجها\.$/, function (m, tr) {
+      var list = m[4].split('، ').map(function (k) { var q = k.match(/^(\S+) (صباحا|مساء) ح(\d+)$/); return q ? tr(q[1]) + ' ' + tr(q[2]) + ' S' + q[3] : k; }).join(', ');
+      return m[1] + ' cases ignorées car le tableau actuel (' + m[2] + ' le matin et ' + m[3] + ' l\'après-midi) n\'a pas de place pour elles : ' + list + '. Modifiez « Nombre de séances » puis réimportez si vous voulez les inclure.';
+    }],
     [/^الموسم الدراسي (\d{4}\/\d{4})$/, 'Année scolaire $1'],
     [/^الموسم الدراسي (\d{4}\/\d{4}) \(الجاري\)$/, 'Année scolaire $1 (en cours)'],
     [/^الموسم الدراسي (\d{4}\/\d{4}) \(مؤرشف\)$/, 'Année scolaire $1 (archivée)'],

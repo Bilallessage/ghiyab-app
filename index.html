@@ -3977,14 +3977,24 @@ function orgSim(a,b){
   for(let i=1;i<=a.length;i++) for(let j=1;j<=b.length;j++) d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
   return 1-d[a.length][b.length]/Math.max(a.length,b.length);
 }
-function orgPeriodCols(row,withDay,dayCols){
+// «09:25--08:00» -> the same text whatever the dashes, spaces or leading zeros
+function orgTimeKey(t){ const m=orgStr(t).replace(/\s/g,'').match(/^(\d{1,2})(?::(\d{2}))?[-–—]+(\d{1,2})(?::(\d{2}))?$/); return m?(+m[1])+':'+(m[2]||'00')+'-'+(+m[3])+':'+(m[4]||'00'):''; }
+// the half-day written in a day header («الإثنين صباحا» / «الإثنين مساء»), if any
+function orgHalf(v){ const t=orgStr(v); return /صباح/.test(t)?0:/مساء|عشية/.test(t)?1:null; }
+// timeMap (the grid's own «time -> half-day, hour»): used for the section timetables, which carry no half-day headers
+function orgPeriodCols(row,withDay,dayCols,timeMap){
   const per=[];
-  row.forEach((v,c)=>{ const m=orgStr(v).replace(/\s/g,'').match(/^(\d{1,2})(?::\d{2})?[-–—]+(\d{1,2})(?::\d{2})?$/); if(m) per.push({c,start:Math.min(+m[1],+m[2])}); });
+  row.forEach((v,c)=>{ const m=orgStr(v).replace(/\s/g,'').match(/^(\d{1,2})(?::\d{2})?[-–—]+(\d{1,2})(?::\d{2})?$/); if(m) per.push({c,start:Math.min(+m[1],+m[2]),key:orgTimeKey(v)}); });
   per.sort((a,b)=>a.c-b.c);
+  if(timeMap){
+    const ok=per.filter(x=>timeMap[x.key]).map(x=>Object.assign(x,{d:-1,s:timeMap[x.key].s,p:timeMap[x.key].p}));
+    if(ok.length>=3) return ok;      // the columns that are only a break («راحة») are left out
+  }
   const cnt={};
   per.forEach(x=>{
-    x.d=-1; if(withDay) dayCols.forEach(dc=>{ if(dc.c<=x.c) x.d=dc.d; });
-    x.s=x.start<13?0:1;
+    x.d=-1; let hs=null; if(withDay) dayCols.forEach(dc=>{ if(dc.c<=x.c){ x.d=dc.d; hs=dc.s; } });
+    // morning or afternoon: as written in the day header; else from the hour
+    x.s=hs!=null?hs:(x.start<13?0:1);
     const k=x.d+'/'+x.s; x.p=cnt[k]=(cnt[k]==null?0:cnt[k]+1);
   });
   return per;
@@ -4003,15 +4013,16 @@ function parseOrgWorkbook(wb){
     if(code) teachers[code.toUpperCase()]={code,name,subject:m[1].trim()};
   })));
   // 2) the grid: sections x (day, hour) -> code
-  const classes=[];
+  const classes=[], orgTimeMap={};
   sheets.forEach(sh=>{
     if(classes.length) return;
     for(let hr=0;hr<sh.rows.length-1;hr++){
-      const dayCols=[]; sh.rows[hr].forEach((v,c)=>{ const d=orgDayIdx(v); if(d>=0) dayCols.push({d,c}); });
+      const dayCols=[]; sh.rows[hr].forEach((v,c)=>{ const d=orgDayIdx(v); if(d>=0) dayCols.push({d,c,s:orgHalf(v)}); });
       if(dayCols.length<3) continue;
       const per=orgPeriodCols(sh.rows[hr+1]||[],true,dayCols);
       if(per.length<3) continue;
       const firstC=per[0].c;
+      per.forEach(x=>{ if(x.key&&!orgTimeMap[x.key]) orgTimeMap[x.key]={s:x.s,p:x.p}; });
       for(let r=hr+2;r<sh.rows.length;r++){
         const rw=sh.rows[r]||[]; let name='';
         for(let c=0;c<firstC&&!name;c++) name=orgStr(rw[c]);
@@ -4026,9 +4037,9 @@ function parseOrgWorkbook(wb){
   const et=[];
   sheets.forEach(sh=>sh.rows.forEach((row,r)=>row.forEach((v)=>{
     const m=orgStr(v).match(/^استعمال\s+الزمن\s+ل?قسم\s*(.*)$/); if(!m) return;
-    let hr=-1; for(let k=r+1;k<=r+4&&hr<0;k++) if(orgPeriodCols(sh.rows[k]||[],false,[]).length>=3) hr=k;
+    let hr=-1; for(let k=r+1;k<=r+4&&hr<0;k++) if(orgPeriodCols(sh.rows[k]||[],false,[],orgTimeMap).length>=3) hr=k;
     if(hr<0) return;
-    const per=orgPeriodCols(sh.rows[hr],false,[]), cells={};
+    const per=orgPeriodCols(sh.rows[hr],false,[],orgTimeMap), cells={};
     for(let k=hr+1;k<=hr+7&&k<sh.rows.length;k++){
       const rw=sh.rows[k]||[]; let d=-1; rw.some(x=>{ const i=orgDayIdx(x); if(i>=0){ d=i; return true; } return false; });
       if(d<0) break;
@@ -4063,10 +4074,13 @@ function parseOrgWorkbook(wb){
   });
   if(mism.length) warnings.push('في '+mism.length+' حصة تختلف المادة في جدول الأستاذ عن جدول القسم (مثال: '+mism[0]+')، واعتُمدت مادة الأستاذ.');
   if(unknown.size) warnings.push('رموز بلا أستاذ في الملف: '+[...unknown].join('، ')+' (كُتبت كما هي في خانة المادة).');
-  // hours per half-day found in the file vs. the sheet's layout
-  const fm=Math.max(0,...classes.map(c=>Math.max(-1,...c.slots.filter(x=>x.s===0).map(x=>x.p))+1)), fe=Math.max(0,...classes.map(c=>Math.max(-1,...c.slots.filter(x=>x.s===1).map(x=>x.p))+1));
-  const pc=pcount();
-  if(fm>pc[0]||fe>pc[1]) warnings.push('الملف يحتوي على '+fm+' حصص صباحا و'+fe+' مساء بينما الجدول الحالي '+pc[0]+' صباحا و'+pc[1]+' مساء: تُهمَل الحصص الزائدة (عدّلوا «عدد الحصص» ثم أعيدوا الاستيراد إن لزم).');
+  // hours the sheet has no room for: say which ones, and only when something is written in them
+  const pc=pcount(), over=[];
+  classes.forEach(c=>c.slots.forEach(x=>{ if(x.code&&(x.s===0?x.p>=pc[0]:x.p>=pc[1])) over.push(x); }));
+  if(over.length){
+    const keys=[]; over.forEach(x=>{ const k=DAY_NAMES[x.d]+' '+(x.s?'مساء':'صباحا')+' ح'+(x.p+1); if(!keys.includes(k)) keys.push(k); });
+    warnings.push('تُهمَل '+over.length+' خانة لأن الجدول الحالي ('+pc[0]+' صباحا و'+pc[1]+' مساء) لا يتسع لها: '+keys.join('، ')+'. عدّلوا «عدد الحصص» ثم أعيدوا الاستيراد إن أردتم إدراجها.');
+  }
   return {classes:out,teachers:Object.keys(teachers).length,warnings};
 }
 function importOrg(file){
